@@ -1,9 +1,25 @@
 import {
   Blueprint,
   BuilderSectionId,
+  ProjectType,
   ValidationResult,
   ValidationSeverity,
 } from '@/types/blueprint';
+
+const WEB_FRONTEND_TYPES = new Set<ProjectType>([
+  ProjectType.Website,
+  ProjectType.WebApp,
+  ProjectType.BrowserExtension,
+  ProjectType.AIProduct,
+]);
+
+function expectsWebFrontend(b: Blueprint): boolean {
+  const type = b.basics.projectType;
+  if (type === null || type === ProjectType.Custom) {
+    return b.technology.mobile.length === 0 && b.technology.desktop.length === 0;
+  }
+  return WEB_FRONTEND_TYPES.has(type);
+}
 
 // ─── Validation Rules ────────────────────────────────────────────────
 
@@ -62,7 +78,7 @@ const rules: ValidationRule[] = [
   },
 
   (b) =>
-    b.technology.frontend.length === 0 && b.technology.backend.length > 0
+    expectsWebFrontend(b) && b.technology.frontend.length === 0 && b.technology.backend.length > 0
       ? {
           id: 'missing-frontend',
           severity: ValidationSeverity.Warning,
@@ -74,7 +90,9 @@ const rules: ValidationRule[] = [
       : null,
 
   (b) =>
-    b.technology.frontend.length > 0 && b.technology.database.length === 0 && b.technology.backend.length > 0
+    b.basics.projectType !== ProjectType.CLI &&
+    b.technology.backend.length > 0 &&
+    b.technology.database.length === 0
       ? {
           id: 'missing-database',
           severity: ValidationSeverity.Info,
@@ -115,13 +133,14 @@ const rules: ValidationRule[] = [
       : null,
 
   (b) =>
-    b.features.selected.includes('payments') && !b.integrations.selected.some((i) => ['stripe', 'razorpay'].includes(i))
+    b.features.selected.includes('payments') &&
+    !b.integrations.selected.some((i) => ['stripe', 'razorpay', 'paddle', 'lemon-squeezy'].includes(i))
       ? {
           id: 'payments-no-provider',
           severity: ValidationSeverity.Warning,
           section: BuilderSectionId.Integrations,
           message: 'Payments feature selected but no payment provider integration.',
-          suggestion: 'Add Stripe or Razorpay in the Integrations section.',
+          suggestion: 'Add Stripe, Razorpay, Paddle, or Lemon Squeezy in the Integrations section.',
         }
       : null,
 

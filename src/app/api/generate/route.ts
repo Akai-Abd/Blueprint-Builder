@@ -1,6 +1,11 @@
 import { generateText } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiRequestError, resolveLanguageModel } from '@/lib/aiProvider';
+import {
+  ApiRequestError,
+  resolveLanguageModel,
+  serializeBlueprintForPrompt,
+  toSafeApiError,
+} from '@/lib/aiProvider';
 
 export const maxDuration = 60;
 
@@ -31,8 +36,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
     }
 
+    const blueprintJson = serializeBlueprintForPrompt(blueprint);
     const model = resolveLanguageModel(provider, modelId, apiKey);
-    const descriptionText = typeof documentDescription === 'string' ? documentDescription : '';
+    const titleText = documentTitle.trim().slice(0, 120);
+    const descriptionText = typeof documentDescription === 'string' ? documentDescription.slice(0, 500) : '';
     const refinementText =
       typeof refinement === 'string' ? refinement.trim().slice(0, 1000) : '';
     const existingExcerpt =
@@ -41,12 +48,12 @@ export async function POST(req: NextRequest) {
     const instructions = `You are an expert Software Architect, Product Manager, and Technical Writer.
 Your task is to generate a highly detailed, professional project document for a user's application blueprint.
 
-The document you are generating is: **${documentTitle}**
+The document you are generating is: **${titleText}**
 Description of what this document should contain: ${descriptionText}
 
 Here is the JSON representation of the user's project Blueprint:
 \`\`\`json
-${JSON.stringify(blueprint, null, 2)}
+${blueprintJson}
 \`\`\`
 
 Instructions:
@@ -71,10 +78,10 @@ Instructions:
 
     return NextResponse.json({ text });
   } catch (error: unknown) {
-    if (error instanceof ApiRequestError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+    if (!(error instanceof ApiRequestError)) {
+      console.error('Generation Error:', error);
     }
-    console.error('Generation Error:', error);
-    return NextResponse.json({ error: 'Failed to generate document' }, { status: 500 });
+    const safeError = toSafeApiError(error, 'Failed to generate document');
+    return NextResponse.json({ error: safeError.message }, { status: safeError.status });
   }
 }

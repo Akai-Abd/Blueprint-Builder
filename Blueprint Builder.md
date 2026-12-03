@@ -133,10 +133,12 @@ Stored in `blueprint.basics.targetPlatforms` (`10` selectable project/platform t
 
 ### 3. Technology
 
-**12 configurable UI categories (`80` options total):**
+**14 configurable UI categories (`87` options total):**
 
 * Frontend
 * Backend
+* Mobile Frameworks
+* Desktop Frameworks
 * Database
 * ORM / Data Layer
 * Authentication
@@ -147,8 +149,6 @@ Stored in `blueprint.basics.targetPlatforms` (`10` selectable project/platform t
 * Queue / Message Broker
 * Search
 * Monitoring
-
-*(Note: `mobile` and `desktop` exist as reserved empty arrays on `TechnologySelection` for schema backward compatibility; mobile/desktop targeting is captured under Platforms and used by filtering rules rather than separate Technology sub-panels.)*
 
 ### 4. Features (`30` options)
 
@@ -343,13 +343,13 @@ Users select any subset of **`11` implementation-ready documents**:
 1. **Product Requirements (PRD)** (`prd`)
 2. **README** (`readme`)
 3. **API Specification** (`api-spec`)
-4. **Database Design** (`database-design`)
+4. **Database Design** (`database`)
 5. **User Stories** (`user-stories`)
 6. **Acceptance Criteria** (`acceptance-criteria`)
 7. **Architecture Overview** (`architecture`)
 8. **Task Breakdown** (`tasks`)
-9. **Testing Plan** (`testing-plan`)
-10. **Deployment Guide** (`deployment-guide`)
+9. **Testing Plan** (`testing`)
+10. **Deployment Guide** (`deployment`)
 11. **AI Context File** (`ai-context`)
 
 **Execution Behavior:**

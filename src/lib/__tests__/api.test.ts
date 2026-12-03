@@ -150,5 +150,33 @@ describe('AI Provider & API Routes', () => {
     expect(callArg.prompt).toContain('Add Stripe webhook retry requirements');
     expect(callArg.prompt).toContain('# Old PRD draft');
   });
+
+  it('rejects oversized blueprint payloads and maps upstream 401 cleanly', async () => {
+    const oversized = createEmptyBlueprint();
+    oversized.basics.description = 'x'.repeat(55_000);
+
+    const largeRes = await chatPOST(
+      makeJsonRequest('http://localhost/api/chat', {
+        blueprint: oversized,
+        messages: [{ role: 'user', content: 'Hello' }],
+        apiKey: 'sk-test',
+      }),
+    );
+    expect(largeRes.status).toBe(413);
+
+    const bp = createEmptyBlueprint();
+    mockGenerateText.mockRejectedValueOnce(Object.assign(new Error('invalid key'), { statusCode: 401 }));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const authErrRes = await generatePOST(
+      makeJsonRequest('http://localhost/api/generate', {
+        blueprint: bp,
+        documentTitle: 'PRD',
+        apiKey: 'bad-key',
+      }),
+    );
+    expect(authErrRes.status).toBe(401);
+    errorSpy.mockRestore();
+  });
 });
 

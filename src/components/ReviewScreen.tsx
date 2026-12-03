@@ -3,39 +3,13 @@
 import { useMemo } from 'react';
 import { useBlueprintStore } from '@/stores/blueprintStore';
 import { BuilderSectionId } from '@/types/blueprint';
-import { allTechnologies } from '@/data/options/technologies';
-import { featureOptions } from '@/data/options/features';
-import { integrationOptions } from '@/data/options/integrations';
-import { qualityOptions } from '@/data/options/quality';
+import { formatSlug, lookupIcon, lookupName } from '@/lib/catalog';
 import { validateBlueprint, getValidationSummary } from '@/lib/validation';
 import { getOverallProgress } from '@/lib/progress';
 
 interface ReviewScreenProps {
   onBack: () => void;
   onGenerate: () => void;
-}
-
-function fmt(val: string | null): string {
-  if (!val) return '';
-  return val.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function lookupName(id: string): string {
-  const opt =
-    allTechnologies.find((o) => o.id === id) ??
-    featureOptions.find((o) => o.id === id) ??
-    integrationOptions.find((o) => o.id === id) ??
-    Object.values(qualityOptions).flat().find((o) => o.id === id);
-  return opt?.name ?? fmt(id);
-}
-
-function lookupIcon(id: string): string {
-  const opt =
-    allTechnologies.find((o) => o.id === id) ??
-    featureOptions.find((o) => o.id === id) ??
-    integrationOptions.find((o) => o.id === id) ??
-    Object.values(qualityOptions).flat().find((o) => o.id === id);
-  return opt?.icon ?? '📦';
 }
 
 export default function ReviewScreen({ onBack, onGenerate }: ReviewScreenProps) {
@@ -151,11 +125,11 @@ export default function ReviewScreen({ onBack, onGenerate }: ReviewScreenProps) 
           onEdit={handleJumpTo}
         >
           <ReviewField label="Name" value={basics.name} />
-          <ReviewField label="Type" value={fmt(basics.projectType)} />
-          <ReviewField label="Category" value={basics.category} />
-          <ReviewField label="Industry" value={basics.industry} />
+          <ReviewField label="Type" value={formatSlug(basics.projectType)} />
+          <ReviewField label="Category" value={formatSlug(basics.category)} />
+          <ReviewField label="Industry" value={formatSlug(basics.industry)} />
           <ReviewField label="Audience" value={basics.targetAudience} />
-          <ReviewField label="Business Model" value={fmt(basics.businessModel)} />
+          <ReviewField label="Business Model" value={formatSlug(basics.businessModel)} />
           {basics.description && (
             <div className="review-card__description">{basics.description}</div>
           )}
@@ -171,7 +145,7 @@ export default function ReviewScreen({ onBack, onGenerate }: ReviewScreenProps) 
           {basics.targetPlatforms.length > 0 ? (
             <div className="review-tags">
               {basics.targetPlatforms.map((p) => (
-                <span key={p} className="review-tag">{fmt(p)}</span>
+                <span key={p} className="review-tag">{formatSlug(p)}</span>
               ))}
             </div>
           ) : (
@@ -191,7 +165,7 @@ export default function ReviewScreen({ onBack, onGenerate }: ReviewScreenProps) 
             <div className="review-tech-grid">
               {techEntries.map(([cat, ids]) => (
                 <div key={cat} className="review-tech-group">
-                  <span className="review-tech-group__label">{fmt(cat)}</span>
+                  <span className="review-tech-group__label">{formatSlug(cat)}</span>
                   <div className="review-tags">
                     {ids.map((id) => (
                       <span key={id} className="review-tag review-tag--tech">
@@ -260,7 +234,7 @@ export default function ReviewScreen({ onBack, onGenerate }: ReviewScreenProps) 
             <div className="review-tech-grid">
               {qualityEntries.map(([cat, ids]) => (
                 <div key={cat} className="review-tech-group">
-                  <span className="review-tech-group__label">{fmt(cat)}</span>
+                  <span className="review-tech-group__label">{formatSlug(cat)}</span>
                   <div className="review-tags">
                     {ids.map((id) => (
                       <span key={id} className="review-tag">

@@ -21,6 +21,7 @@ function BuilderContent() {
   const sharedParam = searchParams.get('shared');
   const loadBlueprint = useBlueprintStore((s) => s.loadBlueprint);
   const loadedKeyRef = useRef<string | null>(null);
+  const loadedBlueprintRef = useRef<ReturnType<typeof createEmptyBlueprint> | null>(null);
 
   // Load blueprint from ?shared= or ?id= whenever route query changes
   useEffect(() => {
@@ -33,13 +34,21 @@ function BuilderContent() {
     if (loadedKeyRef.current === key) return;
     loadedKeyRef.current = key;
 
+    // Flush any unsaved edits on the previous blueprint before loading the next one
+    flushPendingSave();
+
+    const applyLoaded = (bp: ReturnType<typeof createEmptyBlueprint>) => {
+      loadedBlueprintRef.current = bp;
+      loadBlueprint(bp);
+    };
+
     if (sharedParam) {
       const sharedBp = loadFromShareLink(sharedParam);
       if (sharedBp) {
         saveBlueprint(sharedBp);
         setCurrentBlueprintId(sharedBp.id);
-        loadBlueprint(sharedBp);
         loadedKeyRef.current = `id:${sharedBp.id}`;
+        applyLoaded(sharedBp);
         router.replace(`/builder?id=${sharedBp.id}`);
         return;
       }
@@ -48,21 +57,23 @@ function BuilderContent() {
     if (blueprintId) {
       const saved = getBlueprint(blueprintId);
       if (saved) {
-        loadBlueprint(saved.blueprint);
         setCurrentBlueprintId(blueprintId);
+        applyLoaded(saved.blueprint);
         return;
       }
     }
 
-    // No valid ID or shared payload — create a fresh blueprint
+    // No valid ID or shared payload — create and persist a fresh blueprint
     const fresh = createEmptyBlueprint();
-    loadBlueprint(fresh);
+    saveBlueprint(fresh);
     setCurrentBlueprintId(fresh.id);
+    applyLoaded(fresh);
   }, [blueprintId, sharedParam, loadBlueprint, router]);
 
   // Auto-save subscription and flush on pagehide/unmount
   useEffect(() => {
     const unsub = useBlueprintStore.subscribe((state) => {
+      if (state.blueprint === loadedBlueprintRef.current) return;
       debouncedSave(state.blueprint);
     });
     window.addEventListener('pagehide', flushPendingSave);

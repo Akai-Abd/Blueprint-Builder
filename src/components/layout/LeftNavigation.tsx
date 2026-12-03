@@ -56,10 +56,9 @@ export default function LeftNavigation({
         {/* Close button for mobile drawer */}
         {onClose && (
           <button
-            className="btn btn--ghost btn--icon"
+            className="btn btn--ghost btn--icon builder-nav__close"
             onClick={onClose}
             aria-label="Close navigation"
-            style={{ position: 'absolute', top: 'var(--space-md)', right: 'var(--space-md)', display: 'none' }}
           >
             ✕
           </button>

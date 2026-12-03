@@ -84,6 +84,9 @@ async function generateOneDocument(params: {
     }
 
     if (!res.ok) {
+      if (!activeApiKey) {
+        return { doc: fallbackDoc, fellBack: false, shouldSkipNetwork: true };
+      }
       const errData = await res.json().catch(() => ({}));
       throw new Error(errData.error || `API returned HTTP ${res.status}`);
     }
@@ -100,6 +103,9 @@ async function generateOneDocument(params: {
       fellBack: false,
     };
   } catch (err) {
+    if (!activeApiKey) {
+      return { doc: fallbackDoc, fellBack: false, shouldSkipNetwork: true };
+    }
     const reason = err instanceof Error ? err.message : 'Request failed';
     console.error(
       `Failed to generate ${docType.title} via LLM, falling back to static generator:`,

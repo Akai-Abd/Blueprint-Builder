@@ -358,6 +358,19 @@
   font-style: italic;
 }
 
+.ai-msg__code {
+  margin: var(--space-xs) 0;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--border-radius-sm);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
 .ai-msg__spacer {
   height: var(--space-xs);
 }

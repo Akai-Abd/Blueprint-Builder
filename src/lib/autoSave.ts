@@ -1,6 +1,6 @@
 'use client';
 
-import { Blueprint } from '@/types/blueprint';
+import { Blueprint, normalizeBlueprint } from '@/types/blueprint';
 import type { GeneratedDocument } from '@/lib/generation';
 
 // ─── Storage Keys ────────────────────────────────────────────────────
@@ -32,15 +32,37 @@ function readAll(): SavedBlueprint[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const normalized: SavedBlueprint[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const bp = normalizeBlueprint((item as Record<string, unknown>).blueprint);
+      if (!bp) continue;
+      normalized.push({
+        blueprint: bp,
+        savedAt:
+          typeof (item as Record<string, unknown>).savedAt === 'string'
+            ? ((item as Record<string, unknown>).savedAt as string)
+            : bp.updatedAt,
+      });
+    }
+    return normalized;
   } catch {
     return [];
   }
 }
 
-function writeAll(items: SavedBlueprint[]): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+function writeAll(items: SavedBlueprint[]): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    return true;
+  } catch (err) {
+    console.error('Failed to persist blueprints to localStorage:', err);
+    return false;
+  }
 }
 
 // ─── Public API ──────────────────────────────────────────────────────
@@ -137,16 +159,20 @@ export function getGeneratedDocs(blueprintId: string): GeneratedDocument[] {
 export function saveGeneratedDocs(blueprintId: string, docs: GeneratedDocument[]): void {
   if (typeof window === 'undefined' || !blueprintId) return;
   const key = `${GENERATED_DOCS_PREFIX}${blueprintId}`;
-  if (docs.length === 0) {
-    localStorage.removeItem(key);
-    docsSnapshotCache.delete(blueprintId);
-  } else {
-    const copy: GeneratedDocument[] = JSON.parse(JSON.stringify(docs));
-    const raw = JSON.stringify(copy);
-    localStorage.setItem(key, raw);
-    docsSnapshotCache.set(blueprintId, { raw, docs: copy });
+  try {
+    if (docs.length === 0) {
+      localStorage.removeItem(key);
+      docsSnapshotCache.delete(blueprintId);
+    } else {
+      const copy: GeneratedDocument[] = JSON.parse(JSON.stringify(docs));
+      const raw = JSON.stringify(copy);
+      localStorage.setItem(key, raw);
+      docsSnapshotCache.set(blueprintId, { raw, docs: copy });
+    }
+    notifyDocsChanged();
+  } catch (err) {
+    console.error('Failed to persist generated docs to localStorage:', err);
   }
-  notifyDocsChanged();
 }
 
 /** Subscribe to generated document changes across screens/tabs. */

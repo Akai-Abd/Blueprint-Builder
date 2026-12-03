@@ -1,6 +1,11 @@
 import { generateText, type ModelMessage } from 'ai';
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiRequestError, resolveLanguageModel } from '@/lib/aiProvider';
+import {
+  ApiRequestError,
+  resolveLanguageModel,
+  serializeBlueprintForPrompt,
+  toSafeApiError,
+} from '@/lib/aiProvider';
 
 export const maxDuration = 60;
 
@@ -17,7 +22,7 @@ function normalizeMessages(raw: unknown): ModelMessage[] {
   }
 
   const normalized: ModelMessage[] = [];
-  for (const entry of raw.slice(-MAX_HISTORY_MESSAGES)) {
+  for (const entry of raw) {
     const msg = entry as IncomingMessage;
     if (
       (msg?.role === 'user' || msg?.role === 'assistant') &&
@@ -28,11 +33,12 @@ function normalizeMessages(raw: unknown): ModelMessage[] {
     }
   }
 
-  if (normalized.length === 0 || normalized[normalized.length - 1].role !== 'user') {
+  const recent = normalized.slice(-MAX_HISTORY_MESSAGES);
+  if (recent.length === 0 || recent[recent.length - 1].role !== 'user') {
     throw new ApiRequestError('Last message must be a non-empty user message', 400);
   }
 
-  return normalized;
+  return recent;
 }
 
 export async function POST(req: NextRequest) {
@@ -48,6 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     const normalizedMessages = normalizeMessages(messages);
+    const blueprintJson = serializeBlueprintForPrompt(blueprint);
     const model = resolveLanguageModel(provider, modelId, apiKey);
 
     const instructions = `You are an expert Software Architect and AI Assistant for the "Blueprint Builder" platform.
@@ -55,7 +62,7 @@ You are helping the user with their software project.
 
 Here is the JSON representation of the user's project Blueprint:
 \`\`\`json
-${JSON.stringify(blueprint, null, 2)}
+${blueprintJson}
 \`\`\`
 
 Instructions:
@@ -73,10 +80,10 @@ Instructions:
 
     return NextResponse.json({ text });
   } catch (error: unknown) {
-    if (error instanceof ApiRequestError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+    if (!(error instanceof ApiRequestError)) {
+      console.error('Chat Error:', error);
     }
-    console.error('Chat Error:', error);
-    return NextResponse.json({ error: 'Failed to get chat response' }, { status: 500 });
+    const safeError = toSafeApiError(error, 'Failed to get chat response');
+    return NextResponse.json({ error: safeError.message }, { status: safeError.status });
   }
 }

@@ -48,4 +48,16 @@ describe('Recommendation Engine', () => {
       expect(validIds.has(rec.optionId)).toBe(true);
     }
   });
+
+  it('skips hosting recommendation for CLI and recommends testing for mobile/desktop stacks', () => {
+    const cliBp = createEmptyBlueprint();
+    cliBp.basics.projectType = ProjectType.CLI;
+    cliBp.technology.backend = ['go'];
+    expect(generateRecommendations(cliBp).map((r) => r.optionId)).not.toContain('hosting');
+
+    const mobileBp = createEmptyBlueprint();
+    mobileBp.basics.projectType = ProjectType.Android;
+    mobileBp.technology.mobile = ['react-native'];
+    expect(generateRecommendations(mobileBp).map((r) => r.optionId)).toContain('testing');
+  });
 });

@@ -176,8 +176,16 @@ a {
 }
 
 .builder-nav__header {
+  position: relative;
   padding: var(--space-lg);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.builder-nav__close {
+  display: none;
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
 }
 
 .builder-nav__logo {
@@ -926,6 +934,10 @@ a {
 
   .builder-nav--open {
     transform: translateX(0);
+  }
+
+  .builder-nav__close {
+    display: flex;
   }
 
   .nav-overlay--visible {

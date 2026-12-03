@@ -1,6 +1,7 @@
 import {
   Blueprint,
   BuilderSectionId,
+  ProjectType,
   Recommendation,
 } from '@/types/blueprint';
 import { allTechnologies } from '@/data/options/technologies';
@@ -182,7 +183,10 @@ const MISSING_RULES: MissingRule[] = [
   },
   {
     condition: (bp) =>
-      (bp.technology.frontend.length > 0 || bp.technology.backend.length > 0) &&
+      (bp.technology.frontend.length > 0 ||
+        bp.technology.backend.length > 0 ||
+        bp.technology.mobile.length > 0 ||
+        bp.technology.desktop.length > 0) &&
       bp.quality.testing.length === 0,
     recommendation: {
       type: 'quality',
@@ -205,6 +209,7 @@ const MISSING_RULES: MissingRule[] = [
   },
   {
     condition: (bp) =>
+      bp.basics.projectType !== ProjectType.CLI &&
       bp.technology.hosting.length === 0 &&
       (bp.technology.frontend.length > 0 || bp.technology.backend.length > 0),
     recommendation: {

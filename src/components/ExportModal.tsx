@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useBlueprintStore } from '@/stores/blueprintStore';
 import {
   documentTypes,
@@ -15,7 +16,7 @@ import {
   importFromJSON,
   generateShareLink,
 } from '@/lib/export';
-import { debouncedSave } from '@/lib/autoSave';
+import { flushPendingSave, saveBlueprint, setCurrentBlueprintId } from '@/lib/autoSave';
 
 type ExportFormat = 'json' | 'markdown' | 'pdf' | 'zip' | 'share';
 type ModalMode = 'export' | 'import';
@@ -50,6 +51,7 @@ function ExportModalContent({
   generatedDocs,
   initialMode = 'export',
 }: ExportModalProps) {
+  const router = useRouter();
   const blueprint = useBlueprintStore((s) => s.blueprint);
   const loadBlueprint = useBlueprintStore((s) => s.loadBlueprint);
   const [mode, setMode] = useState<ModalMode>(initialMode);
@@ -135,15 +137,18 @@ function ExportModalContent({
 
     const result = await importFromJSON(importFile);
     if (result.success && result.blueprint) {
+      flushPendingSave();
+      saveBlueprint(result.blueprint);
+      setCurrentBlueprintId(result.blueprint.id);
       loadBlueprint(result.blueprint);
-      debouncedSave(result.blueprint);
+      router.replace(`/builder?id=${result.blueprint.id}`);
       setImportSuccess(true);
       setTimeout(() => onClose(), 1200);
     } else {
       setImportError(result.error ?? 'Import failed.');
     }
     setImporting(false);
-  }, [importFile, loadBlueprint, onClose]);
+  }, [importFile, loadBlueprint, onClose, router]);
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

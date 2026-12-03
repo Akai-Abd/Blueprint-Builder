@@ -5,9 +5,10 @@ import {
   generateShareLink,
   importFromJSON,
   loadFromShareLink,
+  markdownToHtml,
 } from '@/lib/export';
 import { generateDocuments } from '@/lib/generation';
-import { createEmptyBlueprint } from '@/types/blueprint';
+import { BuilderSectionId, createEmptyBlueprint } from '@/types/blueprint';
 
 function makeJsonFile(content: string): File {
   return {
@@ -85,5 +86,33 @@ describe('Export, Import & Share Links', () => {
     expect(paths).toContain('.env.example');
     expect(paths).toContain('docs/prd.md');
     expect(paths).toContain('blueprint.json');
+  });
+
+  it('normalizes missing nested fields on import/share and keeps bash comments intact in markdownToHtml', async () => {
+    const partialPayload = {
+      basics: { name: 'Legacy App' },
+      technology: { frontend: ['react'] },
+      features: {},
+      integrations: {},
+      quality: {},
+      activeSection: 'nonexistent-section',
+    };
+
+    const imported = await importFromJSON(makeJsonFile(JSON.stringify(partialPayload)));
+    expect(imported.success).toBe(true);
+    expect(imported.blueprint?.basics.targetPlatforms).toEqual([]);
+    expect(imported.blueprint?.technology.mobile).toEqual([]);
+    expect(imported.blueprint?.activeSection).toBe(BuilderSectionId.ProjectBasics);
+
+    const shared = encodeURIComponent(btoa(JSON.stringify({ basics: { name: 'Partial Share' } })));
+    const fromShare = loadFromShareLink(shared);
+    expect(fromShare).not.toBeNull();
+    expect(fromShare?.features.selected).toEqual([]);
+    expect(fromShare?.quality.security).toEqual([]);
+
+    const html = markdownToHtml('# Title\n\n```bash\n# Install deps\nnpm install\n```');
+    expect(html).toContain('<h1>Title</h1>');
+    expect(html).toContain('<pre><code># Install deps\nnpm install\n</code></pre>');
+    expect(html).not.toContain('<h1>Install deps</h1>');
   });
 });

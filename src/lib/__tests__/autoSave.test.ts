@@ -89,5 +89,25 @@ describe('Auto-Save & Persistence', () => {
     expect(getGeneratedDocs(bp.id)).toEqual([]);
     expect(getGeneratedDocs(copy!.id)).toEqual(docs);
   });
+
+  it('handles localStorage QuotaExceededError without throwing', () => {
+    const setItemSpy = vi
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+      });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const bp = createEmptyBlueprint();
+    expect(() => saveBlueprint(bp)).not.toThrow();
+    expect(() =>
+      saveGeneratedDocs(bp.id, [
+        { id: 'prd', title: 'PRD', icon: '📋', description: 'd', content: '# PRD' },
+      ]),
+    ).not.toThrow();
+
+    setItemSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
 });
 

@@ -2,18 +2,11 @@
 
 import ValidationPanel from '@/components/ValidationPanel';
 import { useDebouncedBlueprint } from '@/hooks/useDebouncedBlueprint';
+import { formatSlug, lookupName } from '@/lib/catalog';
 
 interface RightSummaryPanelProps {
   isOpen?: boolean;
   onClose?: () => void;
-}
-
-/** Maps option IDs back to display names */
-function formatEnum(val: string | null): string {
-  if (!val) return '';
-  return val
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanelProps) {
@@ -50,10 +43,11 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
         <div className="summary-group">
           <h3 className="summary-group__title">Project Basics</h3>
           <SummaryField label="Name" value={basics.name} />
-          <SummaryField label="Type" value={formatEnum(basics.projectType)} />
-          <SummaryField label="Industry" value={basics.industry} />
+          <SummaryField label="Type" value={formatSlug(basics.projectType)} />
+          <SummaryField label="Category" value={formatSlug(basics.category)} />
+          <SummaryField label="Industry" value={formatSlug(basics.industry)} />
           <SummaryField label="Audience" value={basics.targetAudience} />
-          <SummaryField label="Model" value={formatEnum(basics.businessModel)} />
+          <SummaryField label="Model" value={formatSlug(basics.businessModel)} />
         </div>
 
         {/* Platforms */}
@@ -61,7 +55,7 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
           <h3 className="summary-group__title">Platforms</h3>
           {basics.targetPlatforms.length > 0 ? (
             basics.targetPlatforms.map((p) => (
-              <span key={p} className="summary-tag">{formatEnum(p)}</span>
+              <span key={p} className="summary-tag">{formatSlug(p)}</span>
             ))
           ) : (
             <p className="summary-group__empty">No platforms selected</p>
@@ -75,10 +69,10 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
             techEntries.map(([cat, items]) => (
               <div key={cat} style={{ marginBottom: 6 }}>
                 <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                  {formatEnum(cat)}:
+                  {formatSlug(cat)}:
                 </span>{' '}
                 {items.map((id: string) => (
-                  <span key={id} className="summary-tag">{id}</span>
+                  <span key={id} className="summary-tag">{lookupName(id)}</span>
                 ))}
               </div>
             ))
@@ -92,7 +86,7 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
           <h3 className="summary-group__title">Features</h3>
           {features.selected.length > 0 ? (
             features.selected.map((f) => (
-              <span key={f} className="summary-tag">{f}</span>
+              <span key={f} className="summary-tag">{lookupName(f)}</span>
             ))
           ) : (
             <p className="summary-group__empty">No features selected</p>
@@ -104,7 +98,7 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
           <h3 className="summary-group__title">Integrations</h3>
           {integrations.selected.length > 0 ? (
             integrations.selected.map((i) => (
-              <span key={i} className="summary-tag">{i}</span>
+              <span key={i} className="summary-tag">{lookupName(i)}</span>
             ))
           ) : (
             <p className="summary-group__empty">No integrations selected</p>
@@ -118,10 +112,10 @@ export default function RightSummaryPanel({ isOpen, onClose }: RightSummaryPanel
             qualityEntries.map(([cat, items]) => (
               <div key={cat} style={{ marginBottom: 6 }}>
                 <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
-                  {formatEnum(cat)}:
+                  {formatSlug(cat)}:
                 </span>{' '}
                 {items.map((id: string) => (
-                  <span key={id} className="summary-tag">{id}</span>
+                  <span key={id} className="summary-tag">{lookupName(id)}</span>
                 ))}
               </div>
             ))

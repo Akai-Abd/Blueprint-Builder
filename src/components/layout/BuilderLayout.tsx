@@ -137,8 +137,9 @@ export default function BuilderLayout() {
     router.push('/');
   }, [router]);
 
-  // Close nav when section changes on mobile
+  // Return to builder when a sidebar section is clicked and close mobile drawer
   const handleSectionChange = useCallback(() => {
+    setScreen((prev) => (prev === 'builder' ? prev : 'builder'));
     if (isMobile) setNavOpen(false);
   }, [isMobile]);
 
@@ -231,7 +232,7 @@ export default function BuilderLayout() {
         />
         <RightSummaryPanel isOpen={summaryOpen} onClose={closeSummary} />
         <SearchModal isOpen={searchOpen} onClose={closeSearch} />
-        <AIAssistantPanel isOpen={aiPanelOpen} onClose={closeAIPanel} />
+        <AIAssistantPanel key={blueprintId} isOpen={aiPanelOpen} onClose={closeAIPanel} />
         <ExportModal
           isOpen={exportOpen}
           onClose={() => setExportOpen(false)}

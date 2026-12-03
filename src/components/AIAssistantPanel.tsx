@@ -355,14 +355,19 @@ export default function AIAssistantPanel({ isOpen, onClose }: AIAssistantPanelPr
 // ─── Simple Markdown-like Renderer ───────────────────────────────────
 
 function MessageContent({ content }: { content: string }) {
-  // Very simple markdown rendering — bold, headers, lists, blockquotes, tables
   const lines = content.split('\n');
   const elements: React.ReactNode[] = [];
   let inTable = false;
   let tableRows: string[][] = [];
+  let inCodeBlock = false;
+  let codeLines: string[] = [];
 
   const flushTable = () => {
     if (tableRows.length > 0) {
+      const hasSeparator =
+        tableRows.length > 1 &&
+        tableRows[1].every((cell) => /^[\s:-]+$/.test(cell.trim()));
+      const bodyRows = hasSeparator ? tableRows.slice(2) : tableRows.slice(1);
       elements.push(
         <table key={`table-${elements.length}`} className="ai-msg__table">
           <thead>
@@ -373,7 +378,7 @@ function MessageContent({ content }: { content: string }) {
             </tr>
           </thead>
           <tbody>
-            {tableRows.slice(2).map((row, ri) => (
+            {bodyRows.map((row, ri) => (
               <tr key={ri}>
                 {row.map((cell, ci) => (
                   <td key={ci}>{renderInline(cell.trim())}</td>
@@ -391,10 +396,36 @@ function MessageContent({ content }: { content: string }) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
+    // Fenced code blocks
+    if (line.trimStart().startsWith('```')) {
+      if (inTable) flushTable();
+      if (inCodeBlock) {
+        elements.push(
+          <pre key={`code-${i}`} className="ai-msg__code">
+            <code>{codeLines.join('\n')}</code>
+          </pre>,
+        );
+        codeLines = [];
+        inCodeBlock = false;
+      } else {
+        inCodeBlock = true;
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(line);
+      continue;
+    }
+
     // Table detection
     if (line.startsWith('|')) {
       inTable = true;
-      const cells = line.split('|').filter(Boolean);
+      const rawCells = line.split('|');
+      const cells = rawCells.slice(
+        line.startsWith('|') ? 1 : 0,
+        line.endsWith('|') ? -1 : undefined,
+      );
       tableRows.push(cells);
       continue;
     } else if (inTable) {
@@ -413,6 +444,12 @@ function MessageContent({ content }: { content: string }) {
         <h4 key={i} className="ai-msg__heading">
           {renderInline(line.slice(3))}
         </h4>,
+      );
+    } else if (line.startsWith('# ')) {
+      elements.push(
+        <h3 key={i} className="ai-msg__heading">
+          {renderInline(line.slice(2))}
+        </h3>,
       );
     } else if (line.startsWith('  • ') || line.startsWith('  - ')) {
       elements.push(
@@ -443,6 +480,13 @@ function MessageContent({ content }: { content: string }) {
     }
   }
 
+  if (inCodeBlock && codeLines.length > 0) {
+    elements.push(
+      <pre key="code-end" className="ai-msg__code">
+        <code>{codeLines.join('\n')}</code>
+      </pre>,
+    );
+  }
   if (inTable) flushTable();
 
   return <>{elements}</>;

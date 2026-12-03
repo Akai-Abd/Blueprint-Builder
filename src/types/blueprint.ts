@@ -222,6 +222,83 @@ export function createEmptyBlueprint(id?: string): Blueprint {
   };
 }
 
+const VALID_SECTIONS = new Set<string>(Object.values(BuilderSectionId));
+const VALID_PROJECT_TYPES = new Set<string>(Object.values(ProjectType));
+const VALID_BUSINESS_MODELS = new Set<string>(Object.values(BusinessModel));
+
+function toStringArray(val: unknown): string[] {
+  return Array.isArray(val) ? val.filter((v): v is string => typeof v === 'string') : [];
+}
+
+/** Hydrate partial or legacy blueprint data onto a full valid Blueprint shape. */
+export function normalizeBlueprint(raw: unknown): Blueprint | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Record<string, unknown>;
+  const rawBasics = data.basics;
+  if (!rawBasics || typeof rawBasics !== 'object') return null;
+
+  const base = createEmptyBlueprint(
+    typeof data.id === 'string' && data.id.trim() ? data.id : undefined,
+  );
+  const b = rawBasics as Record<string, unknown>;
+  const rawTech = (
+    data.technology && typeof data.technology === 'object' ? data.technology : {}
+  ) as Record<string, unknown>;
+  const rawFeatures = (
+    data.features && typeof data.features === 'object' ? data.features : {}
+  ) as Record<string, unknown>;
+  const rawIntegrations = (
+    data.integrations && typeof data.integrations === 'object' ? data.integrations : {}
+  ) as Record<string, unknown>;
+  const rawQuality = (
+    data.quality && typeof data.quality === 'object' ? data.quality : {}
+  ) as Record<string, unknown>;
+
+  const technology = { ...base.technology };
+  for (const key of Object.keys(base.technology) as (keyof TechnologySelection)[]) {
+    technology[key] = toStringArray(rawTech[key]);
+  }
+
+  const quality = { ...base.quality };
+  for (const key of Object.keys(base.quality) as (keyof QualityConfig)[]) {
+    quality[key] = toStringArray(rawQuality[key]);
+  }
+
+  return {
+    id: base.id,
+    createdAt: typeof data.createdAt === 'string' ? data.createdAt : base.createdAt,
+    updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : base.updatedAt,
+    status: data.status === 'complete' ? 'complete' : 'draft',
+    activeSection:
+      typeof data.activeSection === 'string' && VALID_SECTIONS.has(data.activeSection)
+        ? (data.activeSection as BuilderSectionId)
+        : BuilderSectionId.ProjectBasics,
+    basics: {
+      name: typeof b.name === 'string' ? b.name : '',
+      description: typeof b.description === 'string' ? b.description : '',
+      domainNotes: typeof b.domainNotes === 'string' ? b.domainNotes : '',
+      category: typeof b.category === 'string' ? b.category : '',
+      industry: typeof b.industry === 'string' ? b.industry : '',
+      projectType:
+        typeof b.projectType === 'string' && VALID_PROJECT_TYPES.has(b.projectType)
+          ? (b.projectType as ProjectType)
+          : null,
+      targetPlatforms: toStringArray(b.targetPlatforms).filter((p): p is ProjectType =>
+        VALID_PROJECT_TYPES.has(p),
+      ),
+      targetAudience: typeof b.targetAudience === 'string' ? b.targetAudience : '',
+      businessModel:
+        typeof b.businessModel === 'string' && VALID_BUSINESS_MODELS.has(b.businessModel)
+          ? (b.businessModel as BusinessModel)
+          : null,
+    },
+    technology,
+    features: { selected: toStringArray(rawFeatures.selected) },
+    integrations: { selected: toStringArray(rawIntegrations.selected) },
+    quality,
+  };
+}
+
 export const BUILDER_SECTIONS: BuilderSection[] = [
   {
     id: BuilderSectionId.ProjectBasics,

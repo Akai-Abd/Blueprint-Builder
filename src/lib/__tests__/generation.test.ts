@@ -95,4 +95,20 @@ describe('generationEngine', () => {
     expect(envVars).toContain('STRIPE_SECRET_KEY=sk_test_your_stripe_key');
     expect(envVars).toContain('OPENAI_API_KEY=sk-your_openai_key');
   });
+
+  it('uses Tauri commands even with a web frontend and guards SQL foreign keys without auth', () => {
+    const bp = createEmptyBlueprint();
+    bp.basics.name = 'DesktopNotes';
+    bp.basics.projectType = ProjectType.Desktop;
+    bp.technology.desktop = ['tauri'];
+    bp.technology.frontend = ['react'];
+    bp.technology.database = ['sqlite'];
+    bp.features.selected = ['user-profiles', 'dark-mode'];
+
+    const [readme, db] = generateDocuments(bp, ['readme', 'database']);
+    expect(readme.content).toContain('cargo tauri dev');
+    expect(db.content).toContain('CREATE TABLE user_profiles');
+    expect(db.content).not.toContain('REFERENCES users(id)');
+    expect(db.content).not.toContain('CREATE TABLE dark_mode');
+  });
 });

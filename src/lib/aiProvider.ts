@@ -67,3 +67,33 @@ export function resolveLanguageModel(
   return client(modelId);
 }
 
+const MAX_BLUEPRINT_JSON_BYTES = 50_000;
+
+/** Serialize blueprint JSON and reject oversized request payloads. */
+export function serializeBlueprintForPrompt(blueprint: unknown): string {
+  const json = JSON.stringify(blueprint, null, 2);
+  if (json.length > MAX_BLUEPRINT_JSON_BYTES) {
+    throw new ApiRequestError('Blueprint payload exceeds size limit', 413);
+  }
+  return json;
+}
+
+/** Map upstream AI SDK errors to safe, actionable HTTP status + message without leaking secrets. */
+export function toSafeApiError(error: unknown, fallbackMessage: string): ApiRequestError {
+  if (error instanceof ApiRequestError) return error;
+  const err = error as { statusCode?: unknown; status?: unknown; message?: unknown } | null;
+  const status =
+    typeof err?.statusCode === 'number'
+      ? err.statusCode
+      : typeof err?.status === 'number'
+      ? err.status
+      : 500;
+  if (status === 401 || status === 403) {
+    return new ApiRequestError('Provider rejected the API key (unauthorized).', 401);
+  }
+  if (status === 429) {
+    return new ApiRequestError('Provider rate limit exceeded. Please retry shortly.', 429);
+  }
+  return new ApiRequestError(fallbackMessage, 500);
+}
+

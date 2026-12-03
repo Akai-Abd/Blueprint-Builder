@@ -49,5 +49,21 @@ describe('aiAssistant option actions & reply metadata', () => {
     expect(reply.content).toContain('Jetpack Compose');
     expect(extractOptionActions(reply.content).some((a) => a.id === 'jetpack-compose')).toBe(true);
   });
+
+  it('avoids substring false positives in offline matching and nested action chip extraction', async () => {
+    const bp = createEmptyBlueprint();
+    const reply = await getAssistantReply(
+      'How do I go about hosting on Render?',
+      bp,
+      BuilderSectionId.Technology,
+    );
+    expect(reply.content).toContain('Render');
+    expect(reply.content).not.toContain('## 🐹 Go');
+
+    const ids = extractOptionActions(
+      'Use **React Native** with **Supabase Auth** for mobile auth.',
+    ).map((a) => a.id);
+    expect(ids).toEqual(['react-native', 'supabase-auth']);
+  });
 });
 

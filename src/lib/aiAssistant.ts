@@ -259,10 +259,10 @@ function handleFreeformMessage(message: string, bp: Blueprint): string {
     return suggestStack(bp);
   }
 
-  // Look for technology questions
-  const techMatch = allTechnologies.find(
-    (t) => lower.includes(t.name.toLowerCase()) || lower.includes(t.id.toLowerCase()),
-  );
+  // Look for technology questions (longest names first with word boundaries)
+  const techMatch = [...allTechnologies]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((t) => findMentionMatch(message, t.id, [t.name]) !== null);
   if (techMatch) {
     return `## ${techMatch.icon ?? ''} ${techMatch.name}\n\n${techMatch.description}\n\n` +
       `**Best for:** ${formatList(techMatch.bestUseCases)}\n\n` +
@@ -502,12 +502,28 @@ const CATALOG_ACTIONS: IndexedAction[] = [
   ),
 ];
 
-function findMentionIndex(content: string, id: string, aliases: string[]): number {
-  let earliest = -1;
+const SORTED_CATALOG_ACTIONS: IndexedAction[] = [...CATALOG_ACTIONS].sort((a, b) => {
+  const maxLen = (entry: IndexedAction) =>
+    Math.max(entry.action.id.length, ...entry.aliases.map((al) => al.length));
+  return maxLen(b) - maxLen(a);
+});
+
+function findMentionMatch(
+  content: string,
+  id: string,
+  aliases: string[],
+): { index: number; length: number } | null {
+  let best: { index: number; length: number } | null = null;
+
+  const record = (match: RegExpExecArray | null) => {
+    if (!match) return;
+    if (!best || match.index < best.index) {
+      best = { index: match.index, length: match[0].length };
+    }
+  };
 
   const idCodeRegex = new RegExp(`\`${escapeRegExp(id)}\``, 'i');
-  const idMatch = idCodeRegex.exec(content);
-  if (idMatch) earliest = idMatch.index;
+  record(idCodeRegex.exec(content));
 
   for (const alias of aliases) {
     const escaped = escapeRegExp(alias);
@@ -515,49 +531,37 @@ function findMentionIndex(content: string, id: string, aliases: string[]): numbe
       alias.length <= 3 || GENERIC_SINGLE_WORDS.has(alias.toLowerCase());
 
     if (requiresCaseOrFormatting) {
-      const formattedRegex = new RegExp(
-        `(\\*\\*|\\\`)\\s*${escaped}\\s*(\\*\\*|\\\`)`,
-        'i',
-      );
-      const fmtMatch = formattedRegex.exec(content);
-      if (fmtMatch && (earliest === -1 || fmtMatch.index < earliest)) {
-        earliest = fmtMatch.index;
-      }
-
-      const exactBoundaryRegex = new RegExp(
-        `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`,
-      );
-      const exactMatch = exactBoundaryRegex.exec(content);
-      if (exactMatch && (earliest === -1 || exactMatch.index < earliest)) {
-        earliest = exactMatch.index;
-      }
+      record(new RegExp(`(\\*\\*|\\\`)\\s*${escaped}\\s*(\\*\\*|\\\`)`, 'i').exec(content));
+      record(new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`).exec(content));
     } else {
-      const regex = new RegExp(
-        `(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`,
-        'i',
-      );
-      const m = regex.exec(content);
-      if (m && (earliest === -1 || m.index < earliest)) {
-        earliest = m.index;
-      }
+      record(new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').exec(content));
     }
   }
 
-  return earliest;
+  return best;
 }
 
 /** Extract mentioned catalog options from assistant text in order of appearance. */
 export function extractOptionActions(content: string, limit = 8): OptionAction[] {
   const matches: { action: OptionAction; index: number }[] = [];
   const seen = new Set<string>();
+  let masked = content;
 
-  for (const entry of CATALOG_ACTIONS) {
+  // Match longest aliases first and mask all matched spans so "React Native" does not also emit "React"
+  for (const entry of SORTED_CATALOG_ACTIONS) {
     const key = `${entry.action.kind}:${entry.action.id}`;
     if (seen.has(key)) continue;
-    const index = findMentionIndex(content, entry.action.id, entry.aliases);
-    if (index >= 0) {
+    let hit = findMentionMatch(masked, entry.action.id, entry.aliases);
+    if (hit) {
       seen.add(key);
-      matches.push({ action: entry.action, index });
+      matches.push({ action: entry.action, index: hit.index });
+      while (hit) {
+        masked =
+          masked.slice(0, hit.index) +
+          ' '.repeat(hit.length) +
+          masked.slice(hit.index + hit.length);
+        hit = findMentionMatch(masked, entry.action.id, entry.aliases);
+      }
     }
   }
 

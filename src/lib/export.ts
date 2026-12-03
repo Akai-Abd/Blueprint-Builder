@@ -1,6 +1,6 @@
 'use client';
 
-import type { Blueprint } from '@/types/blueprint';
+import { normalizeBlueprint, type Blueprint } from '@/types/blueprint';
 import { deriveEnvVariables, type GeneratedDocument } from '@/lib/generation';
 
 // ─── Export as JSON ──────────────────────────────────────────────────
@@ -42,14 +42,19 @@ export async function importFromJSON(file: File): Promise<ImportResult> {
       return { success: false, error: 'Invalid or missing "basics.name".' };
     }
 
+    const normalized = normalizeBlueprint(data);
+    if (!normalized) {
+      return { success: false, error: 'Invalid blueprint structure.' };
+    }
+
     // Generate a new ID to avoid collisions
+    const now = new Date().toISOString();
     const blueprint: Blueprint = {
-      ...data,
+      ...normalized,
       id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       status: 'draft',
-      activeSection: data.activeSection ?? 'project-basics',
     };
 
     return { success: true, blueprint };
@@ -75,12 +80,14 @@ export function loadFromShareLink(encoded: string): Blueprint | null {
   try {
     const json = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
     const data = JSON.parse(json);
-    if (!data?.basics) return null;
+    const normalized = normalizeBlueprint(data);
+    if (!normalized) return null;
+    const now = new Date().toISOString();
     return {
-      ...data,
+      ...normalized,
       id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
       status: 'draft',
     };
   } catch {
@@ -105,7 +112,10 @@ export function exportAsPDF(docs: GeneratedDocument[]): void {
     .join('<hr style="page-break-after: always;" />');
 
   const printWindow = window.open('', '_blank');
-  if (!printWindow) return;
+  if (!printWindow) {
+    alert('Unable to open print window. Please allow pop-ups for this site to export PDF.');
+    return;
+  }
 
   printWindow.document.write(`<!DOCTYPE html>
 <html>
@@ -228,12 +238,20 @@ function escapeHtml(str: string): string {
 }
 
 /** Minimal markdown → HTML converter for print view. */
-function markdownToHtml(md: string): string {
-  // Escape HTML entities first to prevent XSS, then apply markdown patterns
+export function markdownToHtml(md: string): string {
+  // Escape HTML entities first to prevent XSS, then extract fenced code blocks
   const escaped = escapeHtml(md);
-  return escaped
-    // Code blocks
-    .replace(/```[\w]*\n([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+  const codeBlocks: string[] = [];
+  const withPlaceholders = escaped.replace(
+    /```[\w-]*\r?\n([\s\S]*?)```/g,
+    (_match, code: string) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push(`<pre><code>${code}</code></pre>`);
+      return `\u0000CB${idx}\u0000`;
+    },
+  );
+
+  const html = withPlaceholders
     // Inline code
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     // Headers
@@ -253,4 +271,6 @@ function markdownToHtml(md: string): string {
     .replace(/\n\n/g, '</p><p>')
     .replace(/^/, '<p>')
     .replace(/$/, '</p>');
+
+  return html.replace(/\u0000CB(\d+)\u0000/g, (_m, idx: string) => codeBlocks[Number(idx)] ?? '');
 }
