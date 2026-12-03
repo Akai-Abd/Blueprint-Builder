@@ -15,7 +15,7 @@
     <a href="https://docs.pmnd.rs/zustand/"><img src="https://img.shields.io/badge/Zustand-5.0-E67E22?style=flat-square" alt="Zustand 5" /></a>
     <a href="https://sdk.vercel.ai/"><img src="https://img.shields.io/badge/Vercel_AI_SDK-7.0-6D28D9?style=flat-square&logo=vercel&logoColor=white" alt="AI SDK 7" /></a>
     <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-60_Passing-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="60 Vitest tests passing" /></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-10B981?style=flat-square" alt="MIT License" /></a>
+    <a href="#contributing--license"><img src="https://img.shields.io/badge/License-All_Rights_Reserved-64748B?style=flat-square" alt="All Rights Reserved" /></a>
   </p>
 
   <p>
@@ -186,9 +186,9 @@ src/
 
 Contributions are welcome: fork the repo, create a branch, keep changes verified with `npm test`, `npx tsc --noEmit`, and `npm run lint`, and open a Pull Request.
 
-Distributed under the MIT License — see [`LICENSE`](./LICENSE).
+© 2026 **ABDURRAHMAN**. All rights reserved.
 
 <hr />
 <div align="center">
-  <sub>Built by <b>ABDURRAHMAN</b> • Blueprint Builder</sub>
+  <sub>Built by <b>ABDURRAHMAN</b> • Blueprint Builder • All Rights Reserved</sub>
 </div>
