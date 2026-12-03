@@ -180,7 +180,7 @@ Implemented in `src/lib/question.ts` and section components:
   * Already-selected options always remain visible in the primary list even if outside the current project type's preset.
   * Selecting no project type or selecting `Custom` returns all Features and Integrations directly in **Recommended**.
 * **Technology & Quality Category Filtering** (`getRelevantTechCategoryIds`, `getRelevantQualityCategoryIds`):
-  * Keeps relevant categories expanded for the active project type (e.g., `Website` emphasizes SEO and omits Queue; `CLI` focuses on Backend, Database, ORM, Monitoring, Security, Testing, and Deployment) while moving secondary categories into an **Other Categories** drawer unless they contain user selections.
+  * Keeps relevant categories expanded for the active project type (e.g., `Website` emphasizes SEO and omits Queue; `CLI` focuses on Backend, Database, ORM, Monitoring, Security, Testing, and Deployment) while moving secondary categories into a collapsible **Other Categories** drawer (searchable anytime via the inline filter bar).
   * Selecting no project type or selecting `Custom` shows all categories directly.
 * **Example Behaviors:**
   * `ProjectType.Website`: Features highlight Authentication, Dashboard, Analytics, Search, Settings, Localization, Accessibility, Dark Mode, Comments, Tags/Categories, Export/Import, and Email System; Quality displays all 7 categories including SEO (`Meta Tags`, `Sitemap`, `Structured Data`).
@@ -203,12 +203,13 @@ Every option conforms to the `Option` interface (`src/types/blueprint.ts`):
 * `limitations`: Trade-offs and constraints
 * `compatibleWith`: Validated option/category IDs for pairing badges
 * `alternatives`: Comparable options
-* `difficulty`: `beginner` | `intermediate` | `advanced`
+* `difficulty`: `beginner` | `intermediate` | `advanced` | `expert`
 * `popularity`: Numeric ranking score (used for default sort order)
 * `recommendationScore`: Numeric weight for suggestion prioritization
 * `tags`: Search keywords
 * `docsUrl` *(optional)*: Official documentation URL
 * `icon` *(optional)*: Visual icon identifier
+* `futureNotes` *(optional)*: Forward-looking architectural notes
 
 **Example (`nextjs`):**
 
@@ -389,11 +390,11 @@ Users select any subset of **`11` implementation-ready documents**:
 
 # 20. UI Requirements
 
-* **Left Navigation (`LeftNavigation.tsx`):** Section list with live completion indicators, clickable section navigation, mobile/tablet slide-over drawer support, and back-to-dashboard control.
+* **Left Navigation (`LeftNavigation.tsx`):** Section list with live completion indicators, clickable section navigation (returning to the builder view from Review or Generation screens), responsive mobile/tablet drawer with close control, and back-to-dashboard action.
 * **Main Configuration Panel (`MainPanel.tsx`):**
   * Header: mobile nav toggle (`☰`), step title, auto-save status indicator (`Saving…` / `Saved ✓`), search trigger (`⌘K` / `Ctrl+K`), `✨ AI Assistant` toggle with recommendation badge count, Export trigger (`📤`), and tablet/mobile summary toggle (`📊`).
   * Sticky `ActionBar`: `← Back`, `Step X of 6`, `ValidationSummaryBadge`, and `Continue →` (switching to `Review & Generate →` on the Quality step).
-* **Right Summary Panel (`RightSummaryPanel.tsx`):** Live debounced project summary and `ValidationPanel`.
+* **Right Summary Panel (`RightSummaryPanel.tsx`):** Live debounced project summary displaying formatted option names via `catalog.ts` alongside `ValidationPanel`.
 * **Modals & Full Views (`BuilderLayout.tsx`):** `SearchModal`, slide-over `AIAssistantPanel`, `ReviewScreen`, `GenerationScreen`, and `ExportModal`.
 
 ---
