@@ -145,7 +145,7 @@ Contributions make the open-source community such an amazing place to learn, ins
 
 Distributed under the MIT License. See `LICENSE` for more information.
 
-<hr/>
-<div align="center">
-  <sub>Built By ABDURRAHMAN ❤️ Blueprint Builder </sub>
-</div>
+<p align="center">
+  <mark>Build by Abdurrahman</mark><br />
+  © 2026 Abdurrahman. All Rights Reserved.
+</p>
