@@ -88,17 +88,17 @@ Export & Share (JSON · Markdown · PDF · ZIP · Share Link)
 
 Core application modules:
 
-* **Dashboard & Routing** (`src/app/page.tsx`, `src/app/builder/page.tsx`): Blueprint CRUD, status filtering, JSON import, `?id=` session restore, and `?shared=` payload import.
-* **State & Persistence** (`src/stores/blueprintStore.ts`, `src/lib/autoSave.ts`, `src/hooks/useDebouncedBlueprint.ts`): Zustand store synced to `localStorage` with 500ms debounced auto-save and `pagehide`/unmount flush.
-* **Option Library** (`src/data/options/{platforms,technologies,features,integrations,quality}.ts`): Structured catalog across 5 files.
-* **Question Engine** (`src/lib/question.ts`): Project-type filtering and recommended vs. secondary category/option grouping.
+* **Dashboard & Routing** (`src/app/page.tsx`, `src/app/builder/page.tsx`): Blueprint CRUD, 5 starter presets (`src/data/presets.ts`), status filtering, JSON import, `?id=` session restore, and `?shared=` payload import.
+* **State & Persistence** (`src/stores/blueprintStore.ts`, `src/types/blueprint.ts`, `src/lib/autoSave.ts`, `src/hooks/useDebouncedBlueprint.ts`): Zustand store synced to `localStorage` with `normalizeBlueprint` schema hydration, 500ms debounced auto-save, `pagehide`/unmount/switch flush, quota-safe writes, and per-blueprint generated doc persistence.
+* **Option Library & Shared Lookup** (`src/data/options/{platforms,technologies,features,integrations,quality}.ts`, `src/lib/catalog.ts`): Structured catalog across 5 files with O(1) ID-to-name/icon lookup.
+* **Question Engine & Section Filters** (`src/lib/question.ts`, `src/components/questions/SectionFilterBar.tsx`, `src/components/sections/OptionListSection.tsx`): Project-type filtering, recommended vs. secondary grouping, inline keyword search, and "Selected only" toggles.
 * **Search Engine** (`src/lib/search.ts`, `src/components/SearchModal.tsx`): Cached Fuse.js fuzzy search index with category filters, popularity defaults, recently used history, and favorites.
-* **Recommendation Engine** (`src/lib/recommendation.ts`, `src/components/RecommendationBadge.tsx`): Rule-based stack compatibility, `compatibleWith` cross-pairing, and missing coverage heuristics.
-* **Validation Engine** (`src/lib/validation.ts`, `src/components/ValidationPanel.tsx`): Error/warning/info checks across required fields, tech gaps, and cross-section pairings.
-* **Progress Engine** (`src/lib/progress.ts`): Section-level and weighted overall completion calculation.
-* **Review & Generation Engine** (`src/components/ReviewScreen.tsx`, `src/components/GenerationScreen.tsx`, `src/lib/generation.ts`): Review checklist and 11 document generators supporting concurrent AI generation + automatic offline fallback.
-* **AI Provider & Assistant Layer** (`src/lib/aiModels.ts`, `src/lib/aiProvider.ts`, `src/lib/aiAssistant.ts`, `src/components/AIAssistantPanel.tsx`, `src/app/api/{chat,generate}/route.ts`): 6-provider AI SDK v7 server routes + contextual client assistant.
-* **Export / Import Engine** (`src/lib/export.ts`, `src/components/ExportModal.tsx`): JSON, Markdown, print HTML/PDF, ZIP archive, and UTF-8 safe base64 Share Link generation/parsing.
+* **Recommendation Engine** (`src/lib/recommendation.ts`, `src/components/RecommendationBadge.tsx`): Rule-based stack compatibility (web, mobile, desktop), `compatibleWith` cross-pairing, and missing coverage heuristics.
+* **Validation Engine** (`src/lib/validation.ts`, `src/components/ValidationPanel.tsx`): Error/warning/info checks across required fields, project-type-aware tech gaps, and cross-section pairings.
+* **Progress Engine** (`src/lib/progress.ts`): Project-type-scoped section-level and weighted overall completion calculation.
+* **Review & Generation Engine** (`src/components/ReviewScreen.tsx`, `src/components/GenerationScreen.tsx`, `src/lib/generation.ts`): Review checklist and 11 stack-tailored document generators supporting concurrent AI generation, single-doc refinement, inline Markdown editing, and automatic offline fallback.
+* **AI Provider & Assistant Layer** (`src/lib/aiModels.ts`, `src/lib/aiSettings.ts`, `src/lib/aiProvider.ts`, `src/lib/aiAssistant.ts`, `src/components/{AIAssistantPanel,AISettingsControl}.tsx`, `src/app/api/{chat,generate}/route.ts`): 6-provider AI SDK v7 server routes with payload limits + contextual client assistant with one-click option chips.
+* **Export / Import Engine** (`src/lib/export.ts`, `src/components/ExportModal.tsx`): JSON, Markdown, print HTML/PDF, repo-ready ZIP archive (`README.md`, `AGENTS.md`, `.env.example`, `docs/*.md`, `blueprint.json`), and UTF-8 safe base64 Share Link generation/parsing.
 
 ---
 
@@ -106,10 +106,11 @@ Core application modules:
 
 ### 1. Project Basics
 
-Tracked fields in `blueprint.basics` (`7` fields scored in Basics progress):
+Tracked fields in `blueprint.basics` (`7` fields scored in Basics progress, plus optional `domainNotes`):
 
 * Project Name (`name`, required)
 * Description (`description`)
+* Core Domain Entities, Workflows & Constraints (`domainNotes`, optional — enriches PRD, API Spec, Database Design, Architecture, and AI Context)
 * Project Type (`projectType`, required)
 * Category (`category` — 12 options: SaaS, Marketplace, Social Platform, Productivity App, Content / Media Platform, Developer Tool, Analytics / Dashboard, Communication Tool, E-Commerce Store, Portfolio / Showcase, Internal Business Tool, Other)
 * Industry (`industry` — 16 options: Technology, Healthcare, Finance & FinTech, Education & EdTech, E-Commerce & Retail, Media & Entertainment, Travel & Hospitality, Food & Delivery, Real Estate, Logistics & Supply Chain, Social & Community, Gaming, Fitness & Wellness, Government & Civic, Non-Profit, Other)
@@ -242,10 +243,12 @@ Implemented in `src/lib/recommendation.ts` and surfaced via `RecommendationBadge
   * Selecting `nodejs` recommends `mongodb` and `postgresql`; `python` recommends `prisma`.
   * Selecting `postgresql` recommends `prisma` and `drizzle`; `mongodb` recommends `mongoose`.
   * Selecting `nextauth` recommends `nextjs`; `supabase-auth` recommends `postgresql`.
+  * Selecting `react-native` recommends `sentry`; `flutter` recommends `firebase-auth` and `supabase-auth`.
+  * Selecting `tauri` recommends `sqlite`; `electron` recommends `react` and `vue`.
 * **Option-Level Cross-Pairing (`compatibleWith`):**
   * Selected technologies automatically surface compatible technologies not yet chosen, scored at `0.8 × recommendationScore`.
 * **Missing Coverage Rules (`MISSING_RULES`):**
-  * Prompts for Security (when Authentication is set without Security), Performance, Accessibility, SEO (for Website / Web App with Frontend), Testing, Monitoring, Hosting, and ORM when foundational layers lack coverage.
+  * Prompts for Security (when Authentication is set without Security), Performance, Accessibility, SEO (for Website / Web App with Frontend), Testing (when frontend, backend, mobile, or desktop is set), Monitoring, Hosting (skipped for CLI), and ORM when foundational layers lack coverage.
 * **Badge Lookup (`getRecommendationMap`):**
   * Deduplicates and keeps the highest-scored recommendation per option ID for fast badge rendering across sections and the AI Assistant counter.
 
@@ -261,14 +264,14 @@ Implemented in `src/lib/validation.ts` (`validateBlueprint`, `getValidationSumma
 * **Warnings:**
   * `no-platforms`: No target platforms selected.
   * `no-technology`: No technologies selected across any category.
-  * `missing-frontend`: Backend selected without a frontend technology.
+  * `missing-frontend`: Backend selected without a frontend technology for web-frontend project types (or untyped/Custom blueprints without mobile/desktop frameworks).
   * `too-many-frameworks`: More than 2 major frontend frameworks selected simultaneously.
-  * `payments-no-provider`: `payments` feature selected without `stripe` or `razorpay` integration.
+  * `payments-no-provider`: `payments` feature selected without `stripe`, `razorpay`, `paddle`, or `lemon-squeezy` integration.
   * `auth-no-provider`: `authentication` feature selected without any authentication technology.
   * `ai-no-provider`: `ai-features` selected without `openai`, `anthropic`, or `google-ai`.
   * `auth-no-security`: `authentication` feature selected without any Security quality option.
 * **Info Notices:**
-  * `missing-database`: Frontend and backend selected without a database.
+  * `missing-database`: Backend selected without a database (excluding `CLI`).
   * `no-features`: No features selected yet.
   * `missing-description`: Project description is empty.
 
@@ -278,13 +281,13 @@ Implemented in `src/lib/validation.ts` (`validateBlueprint`, `getValidationSumma
 
 Implemented in `src/lib/progress.ts` (`getSectionProgress`, `getOverallProgress`) and exposed on `useBlueprintStore`:
 
-* **Section Weights (`29` total scored checkpoints):**
+* **Section Weights (dynamically scoped by `projectType`, up to `31` checkpoints when untyped/Custom):**
   * `Project Basics`: `7` fields (`name`, `description`, `projectType`, `category`, `industry`, `targetAudience`, `businessModel`)
   * `Platforms`: `1` check (`targetPlatforms.length > 0`)
-  * `Technology`: `12` active categories (`technologyCategories.length`)
+  * `Technology`: active relevant categories for `projectType` (e.g., `12` for Web App, `8` for Android/iOS, `4` for CLI, or all `14` when unset/`Custom`)
   * `Features`: `1` check (`features.selected.length > 0`)
   * `Integrations`: `1` check (`integrations.selected.length > 0`)
-  * `Quality`: `7` categories (`qualityCategories.length`)
+  * `Quality`: active relevant categories for `projectType` (e.g., `7` for Web App, `3` for CLI)
 * **Outputs:** Per-section percentage (`0–100`), filled/total counts, weighted overall completion percentage, completed sections count (`sections at 100%`), and `requiredActions` list for missing required fields.
 
 ---
@@ -293,10 +296,10 @@ Implemented in `src/lib/progress.ts` (`getSectionProgress`, `getOverallProgress`
 
 Implemented in `src/lib/autoSave.ts`, `src/app/builder/page.tsx`, and `src/components/layout/BuilderLayout.tsx`:
 
-* **Immediate Storage Keys:** `bb_blueprints` (array of `{ blueprint, savedAt }`) and `bb_current_blueprint_id` in `localStorage`.
+* **Immediate Storage Keys:** `bb_blueprints` (array of `{ blueprint, savedAt }`), `bb_current_blueprint_id`, and per-blueprint generated documents (`bb_generated_docs_<id>`) in `localStorage`, with `QuotaExceededError` guards and `normalizeBlueprint` hydration.
 * **Debounced Saving + Save Indicator:** `debouncedSave(blueprint, 500)` displays live `Saving...` / `Saved` status in the builder header.
-* **Zero-Loss Unload Flush:** `flushPendingSave()` executes automatically on window `pagehide` and builder unmount so edits made within the 500ms debounce window are persisted immediately.
-* **Session Recovery & Duplication:** Users can reopen any draft or completed blueprint via `/builder?id=<uuid>` or duplicate/delete existing blueprints from the Dashboard.
+* **Zero-Loss Unload & Switch Flush:** `flushPendingSave()` executes automatically on window `pagehide`, builder unmount, route blueprint switch, and in-builder JSON import so edits within the 500ms debounce window are never lost.
+* **Session Recovery & Duplication:** Users can reopen any draft or completed blueprint (along with its saved generated docs) via `/builder?id=<uuid>` or duplicate/delete existing blueprints from the Dashboard.
 
 *(Undo/redo history and named revision snapshots remain deferred to Section 22 Future Enhancements.)*
 
@@ -325,12 +328,12 @@ Implemented in `src/components/AIAssistantPanel.tsx`, `src/lib/aiAssistant.ts`, 
   * `groq` (`llama-3-70b-versatile`, `llama3-8b-8192`)
   * `cohere` (`command-r-plus`, `command-r`)
 * **BYOK Security Model:**
-  * API keys entered in the UI are stored in browser `localStorage` and forwarded per request.
-  * Server endpoints (`/api/chat`, `/api/generate`) reject missing API keys with HTTP `401` unless `ALLOW_SERVER_API_KEYS=true` is explicitly enabled in server environment variables alongside provider keys (e.g., `GOOGLE_GENERATIVE_AI_API_KEY`).
+  * API keys entered in the UI are stored in browser `localStorage` (`blueprint_<provider>_api_key`), synchronized across `AIAssistantPanel` and `GenerationScreen` via `aiSettings.ts`, and forwarded per request.
+  * Server endpoints (`/api/chat`, `/api/generate`) reject missing API keys with HTTP `401` unless `ALLOW_SERVER_API_KEYS=true` is explicitly enabled in server environment variables alongside provider keys (e.g., `GOOGLE_GENERATIVE_AI_API_KEY`), enforce a `50 KB` blueprint JSON size cap (`413`), and map upstream `401`/`403`/`429` errors safely.
 * **AI Assistant Panel Capabilities:**
   * **Quick Actions (local instant analysis):** `suggest-stack`, `whats-missing`, `estimate-complexity`, `suggest-description`, and `explain-section`.
-  * **Multi-Turn Freeform Chat:** Sends blueprint context + up to the last `20` non-empty user/assistant turns to `/api/chat`; automatically falls back to deterministic local freeform guidance (`handleFreeformMessage`) when no API key is configured or on network/auth failure.
-  * **Guardrail:** Assistant responses are strictly advisory (`###` / `##` headings, inline bold/code, lists, tables) and never silently alter blueprint selections.
+  * **Multi-Turn Freeform Chat:** Sends blueprint context + up to the last `20` non-empty user/assistant turns to `/api/chat`; automatically falls back to deterministic local freeform guidance (`handleFreeformMessage`) when no API key is configured or on network/auth failure, and resets conversation state per blueprint.
+  * **Guardrail & Action Chips:** Assistant responses render Markdown (headings, lists, tables, fenced code blocks) without mutating blueprint selections automatically, while surfacing one-click option toggle chips extracted cleanly via longest-match span masking (`extractOptionActions`).
 
 ---
 
@@ -354,23 +357,24 @@ Users select any subset of **`11` implementation-ready documents**:
 
 **Execution Behavior:**
 
-* When an API key is configured, documents generate concurrently in bounded batches of `3` via `/api/generate`, falling back immediately to local deterministic templates if no key is provided or `401`/generation errors occur.
-* Completing generation marks the blueprint status as `'complete'` via `markComplete()`.
-* Includes document preview switcher, copy-to-clipboard, individual `.md` download, and ZIP export trigger.
+* When an API key is configured, documents generate concurrently in bounded batches of `3` via `/api/generate`, falling back immediately to local deterministic templates if no key is provided or `401`/generation errors occur. Without a client key, a single server-key probe runs and skips remaining network requests on `401` or offline errors without raising false warnings.
+* Offline templates adapt to the selected runtime (`Node/TS`, `React Native`, `Flutter`, `SwiftUI`, `Jetpack Compose`, `Tauri`, `Rust`, `Go`, `Python`, `Rails`, `Laravel`, `Java`, `.NET MAUI`), database paradigm (`PostgreSQL`, `MySQL`, `SQLite`, `Document`), and Mermaid architecture graph.
+* Completing generation marks the blueprint status as `'complete'` via `markComplete()` and persists documents in `localStorage`.
+* Preview supports document switching, inline Markdown editing, single-document AI refinement/regeneration, copy-to-clipboard, individual `.md` download, and repo-ready ZIP export.
 
 ---
 
 # 18. Functional Requirements
 
-* **Dashboard Management (`/`):** Create Blueprint, Resume/Edit Blueprint (`/builder?id=...`), Search by name/description/category, Filter by status (`All`, `Draft`, `Complete`), Duplicate Blueprint, Delete Blueprint (with confirmation dialog), Import `.json` configuration.
-* **Guided Configuration (`/builder`):** Navigate 6 sections, toggle/select options with rich cards, search options globally, star favorites, review recommendations and validation warnings.
+* **Dashboard Management (`/`):** Create Blueprint, Launch from 5 Quick-Start Presets (`SaaS Web App`, `Backend API`, `AI Assistant`, `Mobile App`, `CLI Tool`), Resume/Edit Blueprint (`/builder?id=...`), Search by name/description/category, Filter by status (`All`, `Draft`, `Complete`), Duplicate Blueprint (including generated docs), Delete Blueprint (with confirmation dialog), Import `.json` configuration.
+* **Guided Configuration (`/builder`):** Navigate 6 sections, filter options inline (`SectionFilterBar`), toggle/select options with rich cards, search options globally (`Ctrl/Cmd+K`), star favorites, review recommendations and validation warnings.
 * **Documentation & Export (`ExportModal`, `src/lib/export.ts`):**
   * **JSON** (`.json`): Full blueprint export for backup or tool integration.
   * **Markdown** (`blueprint-documents.md`): Combined Markdown output of selected generated docs.
-  * **PDF** (browser print window): XSS-escaped HTML print stylesheet for formatted PDF export.
-  * **ZIP Archive** (`.zip` via JSZip): Bundled individual `<doc-id>.md` files plus `blueprint.json`.
-  * **Share Link** (`/builder?shared=<encoded>`): UTF-8 safe base64 URL encoding that imports the shared blueprint as a fresh editable draft (`/builder?id=<new-uuid>`).
-  * **Import JSON**: Structural validation checking top-level required sections (`basics`, `technology`, `features`, `integrations`, `quality`).
+  * **PDF** (browser print window): XSS-escaped HTML print stylesheet preserving fenced code blocks for formatted PDF export.
+  * **ZIP Archive** (`.zip` via JSZip): Repo-ready bundle (`README.md`, `AGENTS.md`, `.env.example` via `deriveEnvVariables`, `docs/<doc-id>.md`, and `blueprint.json`).
+  * **Share Link** (`/builder?shared=<encoded>`): UTF-8 safe base64 URL encoding that imports and normalizes the shared blueprint as a fresh editable draft (`/builder?id=<new-uuid>`).
+  * **Import JSON**: Structural validation checking top-level required sections (`basics`, `technology`, `features`, `integrations`, `quality`) and hydrating missing nested fields via `normalizeBlueprint`.
 
 ---
 
@@ -406,7 +410,7 @@ Blueprint Builder meets production acceptance when:
 * Auto-save persists continuously and flushes pending edits on unload/unmount.
 * `/api/chat` and `/api/generate` validate inputs, enforce BYOK/opt-in auth rules, and both UI flows degrade gracefully to offline template/local handlers.
 * Export/Import (JSON, Markdown, PDF, ZIP, `?shared=`) preserves UTF-8/emoji data without loss.
-* Static typechecking (`tsc --noEmit`), ESLint (`npm run lint`), production build (`npm run build`), and unit test suite (`npm test`) pass cleanly.
+* Static typechecking (`tsc --noEmit`), ESLint (`npm run lint`), production build (`npm run build`), and unit + UI regression test suite (`npm test` — `12` test files, `60` tests) pass cleanly.
 
 ---
 

@@ -1,151 +1,145 @@
 <div align="center">
   <img src="./public/logo-clean.jpg" alt="Blueprint Builder Logo" width="120" height="120" />
-  
-  <h1 style="margin: 0;">🚀 Blueprint Builder</h1>
-  
+
+  <h1 style="margin: 0;">Blueprint Builder</h1>
+
   <p>
-    <strong>The Ultimate AI-Powered Project Generation Platform</strong>
+    <strong>Guided Software Architecture &amp; Specification Builder (Local-First + Optional BYOK AI)</strong>
   </p>
-  
+
   <p>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=next.js" alt="Next.js" /></a>
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19.2-0A7EA4?style=for-the-badge&logo=react&logoColor=white" alt="React" /></a>
+    <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" /></a>
     <a href="https://sdk.vercel.ai/"><img src="https://img.shields.io/badge/AI_SDK-7.0-8A2BE2?style=for-the-badge&logo=vercel" alt="AI SDK" /></a>
     <a href="https://docs.pmnd.rs/zustand/getting-started/introduction"><img src="https://img.shields.io/badge/Zustand-5.0-F96F20?style=for-the-badge" alt="Zustand" /></a>
   </p>
 
   <p>
-    <a href="#-introduction">Introduction</a> •
-    <a href="#-key-features">Features</a> •
-    <a href="#-technology-stack">Tech Stack</a> •
-    <a href="#-getting-started">Getting Started</a>
+    <a href="#overview">Overview</a> •
+    <a href="#key-features">Features</a> •
+    <a href="#technology-stack">Tech Stack</a> •
+    <a href="#project-structure">Structure</a> •
+    <a href="#getting-started">Getting Started</a> •
+    <a href="#testing--checks">Testing</a>
   </p>
 </div>
 
-<br/>
+---
 
-> **Blueprint Builder** is a cutting-edge platform designed to accelerate your development workflow. By leveraging the power of state-of-the-art Large Language Models (LLMs), it dynamically generates project structures, code snippets, and architectures in seconds. Say goodbye to boilerplate code and hello to rapid prototyping!
+## Overview
 
-## ✨ Introduction
+**Blueprint Builder** turns project ideas into structured architecture specs and implementation docs without starting from a blank page. Configure a project across 6 guided sections (or start from 5 built-in presets), validate stack compatibility in real time, and generate **11 implementation-ready Markdown documents** either offline via stack-aware templates or with your own LLM API key.
 
-Whether you're building a web app, a backend service, or exploring new ideas, Blueprint Builder empowers you to turn your vision into reality instantly. The system is designed to integrate seamlessly into modern workflows, providing an exceptional blend of speed, aesthetic quality, and code robustness.
+Everything drafts and persists locally in the browser (`localStorage`) with zero login friction, and exports directly into a repo-ready `.zip` bundle (`README.md`, `AGENTS.md`, `.env.example`, `docs/*.md`, `blueprint.json`), Markdown, printable PDF, JSON, or shareable URLs.
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
-<details>
-<summary><b>🤖 Multi-Model AI Intelligence</b></summary>
-<br/>
-Seamless integration with leading LLMs including <b>OpenAI</b>, <b>Anthropic</b>, <b>Google Gemini</b>, <b>Cohere</b>, <b>Mistral</b>, and <b>Groq</b>. Pick the best model for your specific generation task.
-</details>
-
-<details>
-<summary><b>⚡ Blazing Fast Next.js 16</b></summary>
-<br/>
-Built on the robust Next.js App Router for unparalleled performance, server-side rendering, and advanced SEO capabilities.
-</details>
-
-<details>
-<summary><b>🐻 Effortless State Management</b></summary>
-<br/>
-Powered by Zustand for clean, scalable, and highly reactive global state without the boilerplate of traditional state managers.
-</details>
-
-<details>
-<summary><b>🎨 Modern & Responsive UI</b></summary>
-<br/>
-A breathtaking, carefully crafted interface that provides an exceptional user experience on any device, featuring dark mode, fluid micro-animations, and glassmorphism.
-</details>
-
-<details>
-<summary><b>🔍 Advanced Search & 📦 Instant Export</b></summary>
-<br/>
-Instant filtering and finding with <code>fuse.js</code>. Package your generated blueprints into ready-to-use <code>.zip</code> archives via <code>jszip</code> with a single click.
-</details>
+* **6-Step Guided Workflow & 5 Quick-Start Presets:** Configure **Project Basics** (including optional domain entities & constraints), **Platforms** (`10` targets), **Technology** (`14` categories, `87` options across web, mobile, desktop, backend, data, infra), **Features** (`30` options), **Integrations** (`26` options), and **Quality** (`7` categories, `39` options) — or launch from `SaaS Web App`, `Backend API`, `AI Assistant`, `Mobile App`, or `CLI Tool` presets.
+* **Dynamic Filtering & Instant Search:** Automatically scopes categories and options to your chosen `ProjectType`, includes inline section search + `Selected only` filters, and provides global `Ctrl/Cmd+K` fuzzy search (`fuse.js`) with **Favorites** and **Recently Used** history.
+* **Smart Recommendations & Validation:** Surfaces stack compatibility badges, detects missing layers/pairings across `13` rules (`Error`, `Warning`, `Info`), and tracks weighted completion progress per section.
+* **Offline + BYOK Multi-Provider AI Assistant:** Slide-over assistant supporting **Google Gemini**, **OpenAI**, **Anthropic**, **Mistral**, **Groq**, and **Cohere** via Vercel AI SDK v7 (`@ai-sdk/*`), with one-click option chips, instant local quick actions, and automatic offline fallback.
+* **11 Stack-Aware Generated Documents:** Produces **PRD**, **README**, **API Specification**, **Database Design**, **User Stories**, **Acceptance Criteria**, **Architecture Overview** (with Mermaid diagram), **Task Breakdown**, **Testing Plan**, **Deployment Guide**, and **AI Context File** (`AGENTS.md`) — with inline editing, single-doc AI refinement, and persistent saved drafts.
+* **Repo-Ready Export & Share Links:** Export `.zip` archives via `jszip`, combined `.md`, printable HTML/PDF, `.json` backups, or UTF-8 safe `?shared=` URLs with automatic schema normalization on import.
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
-| Layer | Technology | Description |
+| Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Framework** | Next.js 16 (App Router), React 19 | Core foundation and routing |
-| **Styling** | Vanilla CSS / CSS Modules | Tailored custom aesthetics and animations |
-| **State** | Zustand | Lightweight and fast global state management |
-| **AI Integration** | Vercel AI SDK (`ai`, `@ai-sdk/*`) | Unified API for multiple LLM providers |
-| **Testing** | Vitest, React Testing Library | Blazing-fast unit and component testing |
+| **Framework** | Next.js 16.2 (App Router), React 19.2 | Pages, API routes, and UI |
+| **Language** | TypeScript 5 | Strict static typing |
+| **State** | Zustand 5 | Blueprint store & `localStorage` auto-save |
+| **Search & Export** | `fuse.js`, `jszip` | Fuzzy option search & ZIP bundling |
+| **AI Integration** | Vercel AI SDK v7 (`ai`, `@ai-sdk/*`) | 6-provider chat & document generation |
+| **Testing** | Vitest 4, React Testing Library | Unit & UI regression tests |
 
 ---
 
-## 🚀 Getting Started
+## Project Structure
 
-Follow these simple steps to run Blueprint Builder locally:
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/your-username/blueprint-builder.git
-cd blueprint-builder
+```text
+src/
+├── app/
+│   ├── page.tsx                  # Dashboard (CRUD, presets, search, status filter, JSON import)
+│   ├── builder/page.tsx          # Workspace loader (?id=, ?shared=, debounced auto-save flush)
+│   └── api/{chat,generate}/      # BYOK / opt-in server-key AI endpoints
+├── components/
+│   ├── layout/                   # 3-pane BuilderLayout, LeftNavigation, MainPanel, RightSummaryPanel
+│   ├── sections/                 # 6 section views + shared OptionListSection
+│   ├── questions/                # OptionCard, SingleSelect, TextInput, SectionFilterBar
+│   └── ...                       # AIAssistantPanel, AISettingsControl, ReviewScreen, GenerationScreen, ExportModal, SearchModal
+├── data/
+│   ├── presets.ts                # 5 starter blueprint templates
+│   └── options/                  # platforms, technologies, features, integrations, quality
+├── lib/                          # catalog, question, search, recommendation, validation, progress,
+│                                 # autoSave, generation, export, aiModels, aiSettings, aiProvider, aiAssistant
+├── stores/blueprintStore.ts      # Zustand store actions & selectors
+└── types/blueprint.ts            # Domain types, createEmptyBlueprint, normalizeBlueprint
 ```
 
-### 2. Install dependencies
+---
+
+## Getting Started
+
+### 1. Clone and install
+
 ```bash
+git clone https://github.com/Akai-Abd/Blueprint-Builder.git
+cd Blueprint-Builder
 npm install
-# or
-yarn install
-# or
-pnpm install
 ```
 
-### 3. Set up Environment Variables
-Create a `.env.local` file in the root directory only if you explicitly want server-hosted fallback API keys (by default users enter their own API keys in-browser, which are stored in `localStorage` and forwarded per request):
+### 2. Optional environment variables
+
+By default, Blueprint Builder runs fully locally and lets users enter their own API key in the UI (`localStorage`, forwarded per request). Create `.env.local` **only** if you want server-hosted fallback keys enabled:
+
 ```env
 ALLOW_SERVER_API_KEYS=true
+GOOGLE_GENERATIVE_AI_API_KEY=your_google_api_key
 OPENAI_API_KEY=your_openai_api_key
 ANTHROPIC_API_KEY=your_anthropic_api_key
-GOOGLE_GENERATIVE_AI_API_KEY=your_google_api_key
-# Add other keys as needed for Groq, Cohere, Mistral, etc.
+MISTRAL_API_KEY=your_mistral_api_key
+GROQ_API_KEY=your_groq_api_key
+COHERE_API_KEY=your_cohere_api_key
 ```
 
-### 4. Run the Development Server
+### 3. Run locally
+
 ```bash
 npm run dev
 ```
-> Open [http://localhost:3000](http://localhost:3000) in your browser to start building!
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## 🧪 Testing
-
-Blueprint Builder uses **Vitest** for blazing-fast unit testing.
+## Testing & Checks
 
 ```bash
-# Run tests
-npm run test
-
-# Run tests in watch mode
+npm test          # Run Vitest unit & UI regression suite (12 files, 60 tests)
 npm run test:watch
+npx tsc --noEmit  # TypeScript check
+npm run lint      # ESLint
+npm run build     # Production build
 ```
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
-Contributions make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+1. Fork the repository and create a feature branch (`git checkout -b feature/your-feature`).
+2. Keep changes minimal and covered by Vitest tests, `tsc --noEmit`, and `npm run lint`.
+3. Open a Pull Request describing the change.
 
-1. **Fork** the Project
-2. **Create** your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. **Commit** your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. **Push** to the Branch (`git push origin feature/AmazingFeature`)
-5. **Open** a Pull Request
+## License
 
----
+Distributed under the MIT License. See [`LICENSE`](./LICENSE) for details.
 
-## 📄 License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
-<p align="center">
-  <mark>Build by Abdurrahman</mark><br />
-  © 2026 Abdurrahman. All Rights Reserved.
-</p>
+<hr/>
+<div align="center">
+  <sub>Built by ABDURRAHMAN • Blueprint Builder</sub>
+</div>
